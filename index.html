@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Präpositionen-Trainer</title>
+<style>
+  :root { --bg: #1a1a2e; --card: #16213e; --text: #e8edf2; --muted: #8899aa; --akk: #E8594F; --dat: #4A90D9; --wec: #F5A623; --green: #22c55e; --red: #ef4444; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; display: flex; justify-content: center; align-items: flex-start; padding: 16px; }
+  #app { width: 100%; max-width: 480px; padding: 8px 0; }
+  h1 { font-size: 22px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+  h2 { font-size: 18px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+  .sub { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 20px; }
+  .btn { display: block; width: 100%; padding: 14px 18px; margin-bottom: 10px; background: var(--card); border: 2px solid #2a3a55; border-radius: 12px; color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; transition: border-color 0.2s; }
+  .btn:hover { border-color: #5a6a88; }
+  .btn-title { font-size: 15px; margin-bottom: 2px; }
+  .btn-desc { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .btn-primary { background: var(--dat); border-color: var(--dat); text-align: center; color: #fff; font-size: 14px; padding: 10px 24px; display: inline-block; width: auto; border-radius: 8px; }
+  .btn-secondary { background: transparent; border: 2px solid #3a4a66; text-align: center; color: var(--text); font-size: 14px; padding: 10px 24px; display: inline-block; width: auto; border-radius: 8px; }
+
+  /* Timer bar */
+  .timer-wrap { height: 6px; background: #2a3a55; border-radius: 3px; margin-bottom: 16px; overflow: hidden; }
+  .timer-bar { height: 100%; border-radius: 3px; transition: width 0.1s linear; }
+  .timer-bar.safe { background: var(--green); }
+  .timer-bar.warn { background: var(--wec); }
+  .timer-bar.danger { background: var(--red); }
+
+  /* Stage badge */
+  .stage-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stage-1 { background: #1b3a2a; color: var(--green); }
+  .stage-2 { background: #3a2e18; color: var(--wec); }
+  .stage-3 { background: #3d2022; color: var(--red); }
+
+  /* Question */
+  .sentence { font-size: 19px; font-weight: 600; text-align: center; line-height: 1.6; margin-bottom: 20px; }
+  .blank { display: inline-block; min-width: 55px; border-bottom: 3px solid var(--dat); margin: 0 3px; text-align: center; color: var(--dat); font-weight: 700; }
+  .opts { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .opt { padding: 11px 26px; border-radius: 9px; border: 2px solid #3a4a66; background: var(--card); color: var(--text); font-weight: 700; font-size: 17px; cursor: pointer; transition: all 0.15s; }
+  .opt:hover:not(:disabled) { border-color: var(--dat); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background: #14532d; border-color: var(--green); color: var(--green); }
+  .opt.wrong { background: #450a0a; border-color: var(--red); color: var(--red); }
+  .opt.dim { opacity: 0.3; }
+
+  /* Feedback */
+  .fb { padding: 10px 14px; border-radius: 9px; margin-bottom: 14px; font-size: 12px; line-height: 1.5; }
+  .fb.ok { background: #14532d44; border: 1px solid #22c55e44; }
+  .fb.ok .fb-title { color: var(--green); }
+  .fb.fail { background: #450a0a44; border: 1px solid #ef444444; }
+  .fb.fail .fb-title { color: var(--red); }
+  .fb.timeout { background: #3a2e1844; border: 1px solid #F5A62344; }
+  .fb.timeout .fb-title { color: var(--wec); }
+  .fb-title { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+
+  /* Header row */
+  .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .hdr-info { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+  /* Results */
+  .result-card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .result-stage { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .result-bar-bg { height: 6px; background: #2a3a55; border-radius: 3px; }
+  .result-bar-fill { height: 6px; border-radius: 3px; }
+  .center { text-align: center; }
+  .mt { margin-top: 16px; }
+  .gap8 { display: flex; gap: 8px; justify-content: center; }
+  .emoji { font-size: 44px; margin-bottom: 10px; }
+  .score-big { font-size: 28px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const STAGES = [
+  { label: "Stage 1", time: 12, cls: "stage-1" },
+  { label: "Stage 2", time: 9,  cls: "stage-2" },
+  { label: "Stage 3", time: 7,  cls: "stage-3" },
+];
+
+const ALL_QUESTIONS = [
+  // ═══ STAGE 1 (12s) — Fixed-case prepositions ═══
+  // Goal: "These prepositions ALWAYS take one case. No exceptions."
+  // Akkusativ group
+  { sentence: "Ich gehe durch ___ Park.", options: ["den","dem"], answer: "den", explanation: "durch (through) → ALWAYS Akkusativ. Park = masc. → den", stage: 0 },
+  { sentence: "Das Geschenk ist für ___ Mutter.", options: ["meine","meiner"], answer: "meine", explanation: "für (for) → ALWAYS Akkusativ. Mutter = fem. → meine", stage: 0 },
+  { sentence: "Wir gehen um ___ See.", options: ["den","dem"], answer: "den", explanation: "um (around) → ALWAYS Akkusativ. See = masc. → den", stage: 0 },
+  { sentence: "Er ist gegen ___ Plan.", options: ["den","dem"], answer: "den", explanation: "gegen (against) → ALWAYS Akkusativ. Plan = masc. → den", stage: 0 },
+  { sentence: "Wir gehen ohne ___ Lehrer.", options: ["den","dem"], answer: "den", explanation: "ohne (without) → ALWAYS Akkusativ. Lehrer = masc. → den", stage: 0 },
+  // Dativ group
+  { sentence: "Ich fahre mit ___ Bus.", options: ["den","dem"], answer: "dem", explanation: "mit (with/by) → ALWAYS Dativ. Bus = masc. → dem", stage: 0 },
+  { sentence: "Nach ___ Schule gehe ich nach Hause.", options: ["die","der"], answer: "der", explanation: "nach (after) → ALWAYS Dativ. Schule = fem. → der", stage: 0 },
+  { sentence: "Das Buch ist von ___ Lehrer.", options: ["den","dem"], answer: "dem", explanation: "von (from) → ALWAYS Dativ. Lehrer = masc. → dem", stage: 0 },
+  { sentence: "Er kommt aus ___ Schweiz.", options: ["die","der"], answer: "der", explanation: "aus (out of/from) → ALWAYS Dativ. Schweiz = fem. → der", stage: 0 },
+  { sentence: "Er geht zu ___ Arzt.", options: ["den","dem"], answer: "dem", explanation: "zu (to) → ALWAYS Dativ. Arzt = masc. → dem", stage: 0 },
+
+  // ═══ STAGE 2 (9s) — Wechselpräpositionen ═══
+  // Goal: "Same preposition, different case — motion (Akk) vs position (Dat)"
+  // in
+  { sentence: "Ich gehe in ___ Park. (Wohin?)", options: ["den","dem"], answer: "den", explanation: "in + Wohin? → motion → Akkusativ. 'going INTO the park'", stage: 1 },
+  { sentence: "Ich bin in ___ Park. (Wo?)", options: ["den","dem"], answer: "dem", explanation: "in + Wo? → position → Dativ. 'being IN the park'", stage: 1 },
+  // auf
+  { sentence: "Sie legt das Buch auf ___ Tisch. (Wohin?)", options: ["den","dem"], answer: "den", explanation: "auf + Wohin? → motion → Akk. 'placing ONTO the table'", stage: 1 },
+  { sentence: "Das Buch liegt auf ___ Tisch. (Wo?)", options: ["den","dem"], answer: "dem", explanation: "auf + Wo? → position → Dat. 'lying ON the table'", stage: 1 },
+  // an
+  { sentence: "Ich hänge das Bild an ___ Wand. (Wohin?)", options: ["die","der"], answer: "die", explanation: "an + Wohin? → motion → Akk. 'hanging it ONTO the wall'", stage: 1 },
+  { sentence: "Das Bild hängt an ___ Wand. (Wo?)", options: ["die","der"], answer: "der", explanation: "an + Wo? → position → Dat. 'hanging ON the wall'", stage: 1 },
+  // neben
+  { sentence: "Er setzt sich neben ___ Frau. (Wohin?)", options: ["die","der"], answer: "die", explanation: "neben + Wohin? → motion → Akk. 'sitting down NEXT TO her'", stage: 1 },
+  { sentence: "Er sitzt neben ___ Frau. (Wo?)", options: ["die","der"], answer: "der", explanation: "neben + Wo? → position → Dat. 'sitting NEXT TO her'", stage: 1 },
+  // über / unter
+  { sentence: "Die Katze springt auf ___ Sofa. (Wohin?)", options: ["das","dem"], answer: "das", explanation: "auf + Wohin? → motion → Akk. 'jumping ONTO the sofa'", stage: 1 },
+  { sentence: "Die Katze schläft unter ___ Tisch. (Wo?)", options: ["den","dem"], answer: "dem", explanation: "unter + Wo? → position → Dat. 'sleeping UNDER the table'", stage: 1 },
+
+  // ═══ STAGE 3 (7s) — Mixed: apply all rules ═══
+  // Goal: "Is it fixed-case or Wechsel? If Wechsel, motion or position?"
+  { sentence: "Wir laufen durch ___ Stadt.", options: ["die","der"], answer: "die", explanation: "durch (through) → fixed Akk. Stadt = fem. → die", stage: 2 },
+  { sentence: "Ich wohne bei ___ Freund.", options: ["meinen","meinem"], answer: "meinem", explanation: "bei (at/near) → fixed Dat. Freund = masc. → meinem", stage: 2 },
+  { sentence: "Seit ___ Jahr lerne ich Deutsch.", options: ["ein","einem"], answer: "einem", explanation: "seit (since) → fixed Dat. Jahr = neut. → einem", stage: 2 },
+  { sentence: "Das ist für ___ Kind.", options: ["das","dem"], answer: "das", explanation: "für (for) → fixed Akk. Kind = neut. → das", stage: 2 },
+  { sentence: "Ich gehe in ___ Schule. (Wohin?)", options: ["die","der"], answer: "die", explanation: "in + Wohin? → Wechsel + motion → Akk. Schule = fem. → die", stage: 2 },
+  { sentence: "Ich bin in ___ Schule. (Wo?)", options: ["die","der"], answer: "der", explanation: "in + Wo? → Wechsel + position → Dat. Schule = fem. → der", stage: 2 },
+  { sentence: "Ich fahre mit ___ Straßenbahn.", options: ["die","der"], answer: "der", explanation: "mit (by) → fixed Dat. Straßenbahn = fem. → der", stage: 2 },
+  { sentence: "Wir fahren ___ Fluss entlang.", options: ["den","dem"], answer: "den", explanation: "entlang (along) → Akkusativ. Fluss = masc. → den", stage: 2 },
+  { sentence: "Das Café ist gegenüber ___ Bahnhof.", options: ["den","dem"], answer: "dem", explanation: "gegenüber (opposite) → fixed Dat. Bahnhof = masc. → dem", stage: 2 },
+  { sentence: "Alle kommen außer ___.", options: ["mir","mich"], answer: "mir", explanation: "außer (except) → fixed Dat. ich → mir", stage: 2 },
+];
+
+let state = { phase: "menu" };
+let timerInterval = null;
+let timerStart = 0;
+
+function shuffle(a) { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; }
+
+function render() {
+  const app = document.getElementById("app");
+  clearInterval(timerInterval);
+
+  if (state.phase === "menu") {
+    app.innerHTML = `
+      <div class="center" style="margin-bottom:28px">
+        <div style="font-size:36px;margin-bottom:6px">🇩🇪</div>
+        <h1>Präpositionen-Trainer</h1>
+        <p class="sub">A1 Review — 3 Stages, 5 Minutes</p>
+      </div>
+      <button class="btn" onclick="startGame()">
+        <div class="btn-title">⏱️ Timed Quiz</div>
+        <div class="btn-desc">Stage 1 → 12s &nbsp;|&nbsp; Stage 2 → 9s &nbsp;|&nbsp; Stage 3 → 7s</div>
+      </button>
+      <div style="margin-top:16px;padding:14px;background:var(--card);border-radius:10px;font-size:12px;color:var(--muted);line-height:1.6">
+        <strong style="color:var(--text)">How it works</strong><br>
+        30 questions across 3 stages. Stage 1 teaches fixed-case prepositions, Stage 2 shows why Wechselpräpositionen change, Stage 3 mixes everything. Each preposition appears 2–3× so you learn meanings, not just patterns.
+      </div>
+    `;
+    return;
+  }
+
+  if (state.phase === "stage-intro") {
+    const sg = STAGES[state.stageIdx];
+    app.innerHTML = `
+      <div class="center" style="margin-top:60px">
+        <span class="stage-badge ${sg.cls}">${sg.label}</span>
+        <h2 style="margin-top:12px">${sg.time} seconds per question</h2>
+        <p class="sub">${state.stageIdx === 0 ? "Fixed-case prepositions — these ALWAYS take one case." : state.stageIdx === 1 ? "Wechselpräpositionen — same word, different case. Why?" : "All rules mixed — can you tell which rule applies?"}</p>
+        <div class="mt">
+          <button class="btn-primary" onclick="startStage()">Start →</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.phase === "question") {
+    const q = state.questions[state.qi];
+    const sg = STAGES[state.stageIdx];
+    const parts = q.sentence.split("___");
+    const answered = state.feedback !== null;
+    const timedOut = state.timedOut;
+
+    let optionsHTML = q.options.map(opt => {
+      let cls = "opt";
+      if (answered || timedOut) {
+        if (opt === q.answer) cls += " correct";
+        else if (state.feedback && state.feedback.picked === opt && !state.feedback.ok) cls += " wrong";
+        else cls += " dim";
+      }
+      return `<button class="${cls}" ${answered || timedOut ? 'disabled' : ''} onclick="handleAnswer('${opt}')">${opt}</button>`;
+    }).join("");
+
+    let fbHTML = "";
+    if (timedOut) {
+      fbHTML = `<div class="fb timeout"><div class="fb-title">⏰ Time's up!</div>Correct answer: <strong>${q.answer}</strong> — ${q.explanation}</div>`;
+    } else if (state.feedback) {
+      if (state.feedback.ok) {
+        fbHTML = `<div class="fb ok"><div class="fb-title">✓ Correct!</div>${q.explanation}</div>`;
+      } else {
+        fbHTML = `<div class="fb fail"><div class="fb-title">✗ Wrong</div>${q.explanation}</div>`;
+      }
+    }
+
+    const stageQs = state.questions.filter(x => x.stage === state.stageIdx);
+    const stageQi = stageQs.indexOf(q) + 1;
+
+    app.innerHTML = `
+      <div class="hdr">
+        <span class="stage-badge ${sg.cls}">${sg.label}</span>
+        <span class="hdr-info">${stageQi}/${stageQs.length} · Score: ${state.score}</span>
+      </div>
+      <div class="timer-wrap"><div class="timer-bar safe" id="timerBar" style="width:100%"></div></div>
+      <div class="sentence">${parts[0]}<span class="blank">${answered || timedOut ? q.answer : '___'}</span>${parts[1]}</div>
+      <div class="opts">${optionsHTML}</div>
+      ${fbHTML}
+      ${(answered || timedOut) ? `<div class="center"><button class="btn-primary" onclick="nextQuestion()">Next →</button></div>` : ''}
+    `;
+
+    if (!answered && !timedOut) {
+      startTimer(sg.time);
+    }
+    return;
+  }
+
+  if (state.phase === "results") {
+    const total = state.questions.length;
+    const pct = Math.round((state.score / total) * 100);
+    const emoji = pct === 100 ? "🏆" : pct >= 70 ? "🎉" : pct >= 40 ? "💪" : "📚";
+
+    let stagesHTML = STAGES.map((sg, i) => {
+      const qs = state.questions.filter(q => q.stage === i);
+      const correct = state.stageScores[i] || 0;
+      const stPct = Math.round((correct / qs.length) * 100);
+      const color = i === 0 ? "var(--green)" : i === 1 ? "var(--wec)" : "var(--red)";
+      return `
+        <div class="result-card">
+          <div class="result-stage">
+            <span class="stage-badge ${sg.cls}">${sg.label} · ${sg.time}s</span>
+            <span style="font-size:14px;font-weight:700;color:${color}">${correct}/${qs.length}</span>
+          </div>
+          <div class="result-bar-bg"><div class="result-bar-fill" style="width:${stPct}%;background:${color}"></div></div>
+        </div>
+      `;
+    }).join("");
+
+    // Missed questions review
+    let missedHTML = "";
+    if (state.missed.length > 0) {
+      const items = state.missed.map(q =>
+        `<div style="padding:8px 0;border-bottom:1px solid #2a3a55;font-size:13px;line-height:1.5">
+          <div style="color:var(--text)">${q.sentence.replace("___", "<strong style='color:var(--dat)'>" + q.answer + "</strong>")}</div>
+          <div style="color:var(--muted);font-size:11px;margin-top:2px">${q.explanation}</div>
+        </div>`
+      ).join("");
+      missedHTML = `
+        <div class="result-card" style="margin-top:4px">
+          <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">Review — Questions you missed</div>
+          ${items}
+        </div>
+      `;
+    }
+
+    app.innerHTML = `
+      <div class="center">
+        <div class="emoji">${emoji}</div>
+        <div class="score-big">${state.score} / ${total}</div>
+        <p class="sub" style="margin-bottom:20px">${pct === 100 ? "Perfekt! Preposition master!" : pct >= 70 ? "Sehr gut! Almost there." : pct >= 40 ? "Good start — keep practicing!" : "Keep going — repetition is key!"}</p>
+      </div>
+      ${stagesHTML}
+      ${missedHTML}
+      <div class="center mt gap8">
+        <button class="btn-primary" onclick="startGame()">Play Again</button>
+      </div>
+    `;
+    return;
+  }
+}
+
+function startGame() {
+  const q0 = shuffle(ALL_QUESTIONS.filter(q => q.stage === 0));
+  const q1 = shuffle(ALL_QUESTIONS.filter(q => q.stage === 1));
+  const q2 = shuffle(ALL_QUESTIONS.filter(q => q.stage === 2));
+  state = {
+    phase: "stage-intro",
+    questions: [...q0, ...q1, ...q2],
+    qi: 0,
+    score: 0,
+    stageIdx: 0,
+    stageScores: [0, 0, 0],
+    feedback: null,
+    timedOut: false,
+    missed: [],
+  };
+  render();
+}
+
+function startStage() {
+  state.phase = "question";
+  state.feedback = null;
+  state.timedOut = false;
+  render();
+}
+
+function startTimer(seconds) {
+  clearInterval(timerInterval);
+  timerStart = Date.now();
+  const totalMs = seconds * 1000;
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - timerStart;
+    const remaining = Math.max(0, 1 - elapsed / totalMs);
+    const bar = document.getElementById("timerBar");
+    if (!bar) { clearInterval(timerInterval); return; }
+    bar.style.width = (remaining * 100) + "%";
+    bar.className = "timer-bar " + (remaining > 0.5 ? "safe" : remaining > 0.25 ? "warn" : "danger");
+    if (remaining <= 0) {
+      clearInterval(timerInterval);
+      state.timedOut = true;
+      const q = state.questions[state.qi];
+      state.missed.push(q);
+      render();
+    }
+  }, 50);
+}
+
+function handleAnswer(picked) {
+  if (state.feedback || state.timedOut) return;
+  clearInterval(timerInterval);
+  const q = state.questions[state.qi];
+  const ok = picked === q.answer;
+  if (ok) {
+    state.score++;
+    state.stageScores[state.stageIdx]++;
+  } else {
+    state.missed.push(q);
+  }
+  state.feedback = { ok, picked };
+  render();
+}
+
+function nextQuestion() {
+  state.qi++;
+  state.feedback = null;
+  state.timedOut = false;
+
+  if (state.qi >= state.questions.length) {
+    state.phase = "results";
+    render();
+    return;
+  }
+
+  const nextStage = state.questions[state.qi].stage;
+  if (nextStage !== state.stageIdx) {
+    state.stageIdx = nextStage;
+    state.phase = "stage-intro";
+    render();
+    return;
+  }
+
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
